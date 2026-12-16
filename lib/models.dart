@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
 
-class Historial {
-  Historial({
+class Movimientos {
+  Movimientos({
     required this.nombre,
     required this.ubicacionAnterior,
     required this.ubicacionNueva,
@@ -24,7 +24,7 @@ class Historial {
   int estadoId;
   @override
   String toString() {
-    return 'Historial(id: $id, nombre: $nombre, '
+    return 'Movimientos(id: $id, nombre: $nombre, '
         'ubicacionAnterior: $ubicacionAnterior, ubicacionNueva: $ubicacionNueva, '
         'peso: $peso, extension: $extension, '
         'fechaMovimiento: $fechaMovimiento, estadoId: $estadoId)';
@@ -83,33 +83,12 @@ class Extensiones {
   int tipo;
 }
 
-class Asociado {
-  Asociado({this.id, required this.carpeta, required this.extensionId});
-  int? id;
-  String carpeta;
-  int extensionId;
-}
-
-Map<String, int> lotes = {
-  'Asociados': 0,
-  'Extensiones': 0,
-  'Historial': 0,
-  'ListaNegra': 0,
-};
+Map<String, int> lotes = {'Extensiones': 0, 'Movimientos': 0, 'ListaNegra': 0};
 
 class Models {
   static const String codigoDb = '''
   PRAGMA foreign_keys = off;
   BEGIN TRANSACTION;
-
-  -- Tabla: asociado
-  CREATE TABLE IF NOT EXISTS "asociado" (
-    "id" INTEGER,
-    "carpeta" TEXT,
-    "extensionId" INTEGER,
-    PRIMARY KEY("id" AUTOINCREMENT),
-    FOREIGN KEY("extensionId") REFERENCES "extensiones"("id") ON UPDATE CASCADE ON DELETE CASCADE
-  );
 
   -- Tabla: categorias
   CREATE TABLE IF NOT EXISTS "categorias" (
@@ -226,8 +205,8 @@ class Models {
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (83, 'xz', 5);
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (84, 'zst', 5);
 
-  -- Tabla: historial
-    CREATE TABLE IF NOT EXISTS "historial" (
+  -- Tabla: movimientos
+    CREATE TABLE IF NOT EXISTS "movimientos" (
       "id" INTEGER,
       "nombre" TEXT NOT NULL,
       "ubicacionAnterior" TEXT NOT NULL,
@@ -308,68 +287,6 @@ class Models {
         .toList();
   }
 
-  List<Asociado> obtenerAsociados() {
-    int limitId = lotes['Asociados'] as int;
-    print('limite actual del lote: $limitId');
-    final rows = db.select(
-      '''
-      SELECT * FROM asociado WHERE id > ?
-      ORDER BY id ASC
-      LIMIT 100;
-    ''',
-      [limitId],
-    );
-    if (rows.isNotEmpty) {
-      final maxIdEnLote = rows.last['id'] as int;
-      print('ID más alto en este lote: $maxIdEnLote');
-      lotes['Asociados'] = maxIdEnLote;
-    }
-    return rows
-        .map(
-          (row) => Asociado(
-            id: row['id'] as int,
-            carpeta: row['carpeta'] as String,
-            extensionId: row['extensionId'] as int,
-          ),
-        )
-        .toList();
-  }
-
-  int crearAsociado(Asociado) {
-    final stmt = db.prepare('''
-      INSERT INTO asociado (carpeta, extensionId) VALUES (?, ?)
-    ''');
-    try {
-      stmt.execute([Asociado.carpeta, Asociado.extensionId]);
-      return db.lastInsertRowId;
-    } finally {
-      stmt.dispose();
-    }
-  }
-
-  void actualizarAsociado(item) {
-    final stmt = db.prepare('''
-      UPDATE asociado SET carpeta = ?, extensionId = ? WHERE id = ?
-    ''');
-    try {
-      stmt.execute([item.col1, item.col2, item.id]);
-    } finally {
-      stmt.dispose();
-    }
-  }
-
-  void eliminarAsociado(int id) {
-    final stmt = db.prepare('''
-      DELETE FROM asociado
-      WHERE id = ?
-    ''');
-    try {
-      stmt.execute([id]);
-    } finally {
-      stmt.dispose();
-    }
-  }
-
   int crearExtensiones(Extensiones) {
     final stmt = db.prepare('''
       INSERT INTO extensiones (nombre, tipo)
@@ -436,10 +353,10 @@ class Models {
     }
   }
 
-  int crearHistorial(Historial item) {
+  int crearMovimientos(Movimientos item) {
     // db = sqlite3.open(dbPath);
     final stmt = db.prepare('''
-      INSERT INTO historial (
+      INSERT INTO Movimientos (
       nombre,
       ubicacionAnterior,
       ubicacionNueva,
@@ -465,13 +382,13 @@ class Models {
     }
   }
 
-  List<Historial> obtenerHistorial() {
-    int limitId = lotes['Historial'] as int;
+  List<Movimientos> obtenerMovimientos() {
+    int limitId = lotes['Movimientos'] as int;
     print('limite actual del lote: $limitId');
     final rows = db.select(
       '''
       SELECT *
-      FROM historial
+      FROM Movimientos
       WHERE id > ?
       ORDER BY id ASC
       LIMIT 100;
@@ -481,11 +398,11 @@ class Models {
     if (rows.isNotEmpty) {
       final maxIdEnLote = rows.last['id'] as int;
       print('ID más alto en este lote: $maxIdEnLote');
-      lotes['Historial'] = maxIdEnLote;
+      lotes['Movimientos'] = maxIdEnLote;
     }
     return rows
         .map(
-          (row) => Historial(
+          (row) => Movimientos(
             id: row['id'] as int,
             nombre: row['nombre'] as String,
             ubicacionAnterior: row['ubicacionAnterior'] as String,
@@ -499,9 +416,9 @@ class Models {
         .toList();
   }
 
-  void actualizarHistorial(Historial item) {
+  void actualizarMovimientos(Movimientos item) {
     final stmt = db.prepare('''
-      UPDATE historial
+      UPDATE Movimientos
       SET nombre = ?, ubicacionAnterior = ? , ubicacionNueva = ? , peso = ? , extension = ? , fechaMovimiento = ? , estadoId = ?
       WHERE id = ?
     ''');
@@ -521,9 +438,9 @@ class Models {
     }
   }
 
-  void eliminarHistorial(int id) {
+  void eliminarMovimientos(int id) {
     final stmt = db.prepare('''
-      DELETE FROM historial
+      DELETE FROM Movimientos
       WHERE id = ?
     ''');
     try {
