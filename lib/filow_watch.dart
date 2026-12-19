@@ -40,7 +40,12 @@ Future<List<String>> limpiarResultados({
 
   for (var itemsActual in listaActual) {
     for (var itemsIgnorar in listaNegra) {
-      if (itemsActual != itemsIgnorar) {
+      print('=====================');
+      print(
+        'itemsIgnorar : $itemsActual; listaNegra : ${itemsIgnorar.carpeta}',
+      );
+      print('=====================');
+      if (itemsActual != itemsIgnorar.carpeta) {
         carpetas.add(itemsActual);
         print(itemsActual);
       }
