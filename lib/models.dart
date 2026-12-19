@@ -1,4 +1,3 @@
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart';
@@ -14,14 +13,16 @@ class Movimientos {
     required this.estadoId,
     this.id,
   });
+
   int? id;
-  String? nombre;
-  String? ubicacionAnterior;
-  String? ubicacionNueva;
-  String? peso;
-  String? extension;
-  String? fechaMovimiento;
+  String nombre;
+  String ubicacionAnterior;
+  String ubicacionNueva;
+  String peso;
+  String extension;
+  String fechaMovimiento;
   int estadoId;
+
   @override
   String toString() {
     return 'Movimientos(id: $id, nombre: $nombre, '
@@ -29,34 +30,6 @@ class Movimientos {
         'peso: $peso, extension: $extension, '
         'fechaMovimiento: $fechaMovimiento, estadoId: $estadoId)';
   }
-
-  // List<dynamic> resultados() {
-  //   return [
-  //     id,
-  //     nombre,
-  //     ubicacionAnterior,
-  //     ubicacionNueva,
-  //     peso,
-  //     extension,
-  //     fechaMovimiento,
-  //     estadoId,
-  //   ];
-  // }
-}
-
-class Archivo {
-  Archivo({
-    required this.nombre,
-    required this.ubicacionAnterior,
-    required this.ubicacionNueva,
-    required this.peso,
-    required this.extension,
-  });
-  String? nombre;
-  String? ubicacionAnterior;
-  String? ubicacionNueva;
-  String? peso;
-  String? extension;
 }
 
 class Configuracion {
@@ -64,7 +37,10 @@ class Configuracion {
     required this.colisiones,
     required this.procesoActivo,
     required this.antiguedadMinima,
+    this.id,
   });
+
+  int? id;
   int colisiones;
   int procesoActivo;
   int antiguedadMinima;
@@ -72,15 +48,17 @@ class Configuracion {
 
 class ListaNegra {
   ListaNegra({required this.carpeta, this.id});
+
   int? id;
   String carpeta;
 }
 
 class Extensiones {
-  Extensiones({required this.nombre, required this.tipo, this.id});
+  Extensiones({required this.nombre, required this.categoriaId, this.id});
+
   int? id;
   String nombre;
-  int tipo;
+  int categoriaId;
 }
 
 Map<String, int> lotes = {'Extensiones': 0, 'Movimientos': 0, 'ListaNegra': 0};
@@ -92,9 +70,8 @@ class Models {
 
   -- Tabla: categorias
   CREATE TABLE IF NOT EXISTS "categorias" (
-    "id" INTEGER,
-    "nombre" TEXT UNIQUE,
-    PRIMARY KEY("id" AUTOINCREMENT)
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "nombre" TEXT NOT NULL UNIQUE
   );
   INSERT OR IGNORE INTO categorias (id, nombre) VALUES (1, 'Documento');
   INSERT OR IGNORE INTO categorias (id, nombre) VALUES (2, 'Imagen');
@@ -104,22 +81,33 @@ class Models {
   INSERT OR IGNORE INTO categorias (id, nombre) VALUES (6, 'Ejecutable');
   INSERT OR IGNORE INTO categorias (id, nombre) VALUES (7, 'datos');
   INSERT OR IGNORE INTO categorias (id, nombre) VALUES (8, 'codigo');
+  INSERT OR IGNORE INTO categorias (id, nombre) VALUES (9, 'otros');
 
   -- Tabla: configuraciones
   CREATE TABLE IF NOT EXISTS "configuraciones" (
-  s    "colisiones" INTEGER NOT NULL,
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "colisiones" INTEGER NOT NULL,
     "procesoActivo" INTEGER NOT NULL,
     "antiguedadMinima" INTEGER NOT NULL
   );
-  INSERT OR IGNORE INTO configuraciones (id, colisiones, ProcesoActivo, antiguedadMinima)
-  VALUES (1, 0, 0, 0);
+  INSERT OR IGNORE INTO configuraciones (id, colisiones, procesoActivo, antiguedadMinima)
+  VALUES (1, 2, 2, 2);
+
+  -- Tabla: estado
+  CREATE TABLE IF NOT EXISTS "estado" (
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "nombre" TEXT NOT NULL UNIQUE
+  );
+  INSERT OR IGNORE INTO estado (id, nombre) VALUES (1, 'movido');
+  INSERT OR IGNORE INTO estado (id, nombre) VALUES (2, 'omitido');
+  INSERT OR IGNORE INTO estado (id, nombre) VALUES (3, 'revertido');
+  INSERT OR IGNORE INTO estado (id, nombre) VALUES (4, 'error');
 
   -- Tabla: extensiones
   CREATE TABLE IF NOT EXISTS "extensiones" (
-    "id" INTEGER,
-    "nombre" TEXT UNIQUE,
-    "tipo" INTEGER REFERENCES categorias ("id") ON DELETE SET NULL ON UPDATE SET NULL,
-    PRIMARY KEY("id" AUTOINCREMENT)
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "nombre" TEXT NOT NULL UNIQUE,
+    "tipo" INTEGER REFERENCES categorias ("id") ON DELETE SET NULL ON UPDATE SET NULL
   );
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (1, 'pdf', 1);
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (2, 'doc', 1);
@@ -205,24 +193,22 @@ class Models {
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (83, 'xz', 5);
   INSERT OR IGNORE INTO extensiones (id, nombre, tipo) VALUES (84, 'zst', 5);
 
-  -- Tabla: movimientos
-    CREATE TABLE IF NOT EXISTS "movimientos" (
-      "id" INTEGER,
-      "nombre" TEXT NOT NULL,
-      "ubicacionAnterior" TEXT NOT NULL,
-      "ubicacionNueva" TEXT NOT NULL,
-      "peso" TEXT NOT NULL,
-      "extension" TEXT NOT NULL,
-      "fechaMovimiento" TEXT NOT NULL,
-      "estadoId" INTEGER NOT NULL,
-      PRIMARY KEY("id" AUTOINCREMENT)
-    );
-
   -- Tabla: listaNegra
   CREATE TABLE IF NOT EXISTS "listaNegra" (
-    "id" INTEGER,
-    "carpetas" INTEGER,
-    PRIMARY KEY("id" AUTOINCREMENT)
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "carpeta" TEXT NOT NULL UNIQUE
+  );
+
+  -- Tabla: movimientos
+  CREATE TABLE IF NOT EXISTS "movimientos" (
+    "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+    "nombre" TEXT NOT NULL,
+    "ubicacionAnterior" TEXT NOT NULL,
+    "ubicacionNueva" TEXT NOT NULL,
+    "peso" TEXT NOT NULL,
+    "extension" TEXT NOT NULL,
+    "fechaMovimiento" TEXT NOT NULL,
+    "estadoId" INTEGER NOT NULL REFERENCES estado ("id")
   );
 
   COMMIT TRANSACTION;
@@ -237,7 +223,6 @@ class Models {
     db = sqlite3.open(dbPath);
   }
 
-  /// Crea el directorio padre si no existe antes de abrir o inicializar la BD.
   void _ensureParentDirectory() {
     final parentDir = File(dbPath).parent;
     if (!parentDir.existsSync()) {
@@ -245,27 +230,27 @@ class Models {
     }
   }
 
-  /// Inicializa el esquema y los datos base si la BD es nueva o está incompleta.
   void initSchema() {
     _ensureParentDirectory();
     db.execute(codigoDb);
   }
 
-  /// Cierra la conexión a la base de datos de forma segura.
   void dispose() {
     db.dispose();
   }
 
-  void actualizarConfiguracion(Configuracion) {
+  void actualizarConfiguracion(Configuracion config) {
     final stmt = db.prepare('''
       UPDATE configuraciones
-            SET colisiones = ?, procesoActivo = ?, antiguedadMinima = ?
+      SET colisiones = ?, procesoActivo = ?, antiguedadMinima = ?
+      WHERE id = ?
     ''');
     try {
       stmt.execute([
-        Configuracion.colisiones,
-        Configuracion.procesoActivo,
-        Configuracion.antiguedadMinima,
+        config.colisiones,
+        config.procesoActivo,
+        config.antiguedadMinima,
+        config.id ?? 1,
       ]);
     } finally {
       stmt.dispose();
@@ -274,68 +259,69 @@ class Models {
 
   List<Configuracion> obtenerConfiguraciones() {
     final rows = db.select('''
-      Select colisiones, procesoActivo, antiguedadMinima From configuraciones
+      SELECT id, colisiones, procesoActivo, antiguedadMinima
+      FROM configuraciones
+      ORDER BY id ASC
     ''');
     return rows
         .map(
           (row) => Configuracion(
-            colisiones: row['colisiones'],
-            procesoActivo: row['procesoActivo'],
-            antiguedadMinima: row['antiguedadMinima'],
+            id: row['id'] as int,
+            colisiones: (row['colisiones'] as int?) ?? 0,
+            procesoActivo: (row['procesoActivo'] as int?) ?? 0,
+            antiguedadMinima: (row['antiguedadMinima'] as int?) ?? 0,
           ),
         )
         .toList();
   }
 
-  int crearExtensiones(Extensiones) {
+  int crearExtensiones(Extensiones ext) {
     final stmt = db.prepare('''
       INSERT INTO extensiones (nombre, tipo)
       VALUES (?, ?)
     ''');
     try {
-      stmt.execute([Extensiones.nombre, Extensiones.tipo]);
+      stmt.execute([ext.nombre, ext.categoriaId]);
       return db.lastInsertRowId;
     } finally {
       stmt.dispose();
     }
   }
 
-  void actualizarExtensiones(Extensiones) {
+  void actualizarExtensiones(Extensiones ext) {
     final stmt = db.prepare('''
       UPDATE extensiones
       SET nombre = ?, tipo = ?
       WHERE id = ?
     ''');
     try {
-      stmt.execute([Extensiones.nombre, Extensiones.tipo, Extensiones.id]);
+      stmt.execute([ext.nombre, ext.categoriaId, ext.id]);
     } finally {
       stmt.dispose();
     }
   }
 
   List<Extensiones> obtenerExtensiones() {
-    int limitId = lotes['Extensiones'] as int;
-    print('limite actual del lote: $limitId');
+    final limitId = lotes['Extensiones'] ?? 0;
     final rows = db.select(
       '''
-      SELECT *
+      SELECT id, nombre, tipo
       FROM extensiones
       WHERE id > ?
       ORDER BY id ASC
-      LIMIT 100;
+      LIMIT 100
     ''',
       [limitId],
     );
     if (rows.isNotEmpty) {
-      final maxIdEnLote = rows.last['id'] as int;
-      print('ID más alto en este lote: $maxIdEnLote');
-      lotes['Extensiones'] = maxIdEnLote;
+      lotes['Extensiones'] = rows.last['id'] as int;
     }
     return rows
         .map(
           (row) => Extensiones(
+            id: row['id'] as int,
             nombre: row['nombre'] as String,
-            tipo: row['tipo'] as int,
+            categoriaId: (row['tipo'] as int?) ?? 9,
           ),
         )
         .toList();
@@ -354,16 +340,16 @@ class Models {
   }
 
   int crearMovimientos(Movimientos item) {
-    // db = sqlite3.open(dbPath);
     final stmt = db.prepare('''
-      INSERT INTO Movimientos (
-      nombre,
-      ubicacionAnterior,
-      ubicacionNueva,
-      peso,
-      extension,
-      fechaMovimiento,
-      estadoId)
+      INSERT INTO movimientos (
+        nombre,
+        ubicacionAnterior,
+        ubicacionNueva,
+        peso,
+        extension,
+        fechaMovimiento,
+        estadoId
+      )
       VALUES (?, ?, ?, ?, ?, ?, ?)
     ''');
     try {
@@ -383,22 +369,19 @@ class Models {
   }
 
   List<Movimientos> obtenerMovimientos() {
-    int limitId = lotes['Movimientos'] as int;
-    print('limite actual del lote: $limitId');
+    final limitId = lotes['Movimientos'] ?? 0;
     final rows = db.select(
       '''
       SELECT *
-      FROM Movimientos
+      FROM movimientos
       WHERE id > ?
       ORDER BY id ASC
-      LIMIT 100;
+      LIMIT 100
     ''',
       [limitId],
     );
     if (rows.isNotEmpty) {
-      final maxIdEnLote = rows.last['id'] as int;
-      print('ID más alto en este lote: $maxIdEnLote');
-      lotes['Movimientos'] = maxIdEnLote;
+      lotes['Movimientos'] = rows.last['id'] as int;
     }
     return rows
         .map(
@@ -418,8 +401,9 @@ class Models {
 
   void actualizarMovimientos(Movimientos item) {
     final stmt = db.prepare('''
-      UPDATE Movimientos
-      SET nombre = ?, ubicacionAnterior = ? , ubicacionNueva = ? , peso = ? , extension = ? , fechaMovimiento = ? , estadoId = ?
+      UPDATE movimientos
+      SET nombre = ?, ubicacionAnterior = ?, ubicacionNueva = ?, peso = ?,
+          extension = ?, fechaMovimiento = ?, estadoId = ?
       WHERE id = ?
     ''');
     try {
@@ -440,7 +424,7 @@ class Models {
 
   void eliminarMovimientos(int id) {
     final stmt = db.prepare('''
-      DELETE FROM Movimientos
+      DELETE FROM movimientos
       WHERE id = ?
     ''');
     try {
@@ -450,7 +434,7 @@ class Models {
     }
   }
 
-  int crearItem(ListaNegra item) {
+  int crearListaNegra(ListaNegra item) {
     final stmt = db.prepare('''
       INSERT INTO listaNegra (carpeta)
       VALUES (?)
@@ -464,24 +448,27 @@ class Models {
   }
 
   List<ListaNegra> obtenerListaNegra() {
-    var limitId = lotes['ListaNegra'];
+    final limitId = lotes['ListaNegra'] ?? 0;
     final rows = db.select(
       '''
-      SELECT *
+      SELECT id, carpeta
       FROM listaNegra
       WHERE id > ?
       ORDER BY id ASC
-      LIMIT 100;
+      LIMIT 100
     ''',
       [limitId],
     );
     if (rows.isNotEmpty) {
-      final maxIdEnLote = rows.last['id'] as int;
-      print('ID más alto en este lote: $maxIdEnLote');
-      lotes['ListaNegra'] = maxIdEnLote;
+      lotes['ListaNegra'] = rows.last['id'] as int;
     }
     return rows
-        .map((row) => ListaNegra(carpeta: row['carpeta'] as String))
+        .map(
+          (row) => ListaNegra(
+            id: row['id'] as int,
+            carpeta: row['carpeta'] as String,
+          ),
+        )
         .toList();
   }
 

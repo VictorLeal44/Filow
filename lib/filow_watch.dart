@@ -2,25 +2,49 @@ import 'dart:io';
 
 import 'models.dart';
 
-Future<void> listarTodo({required String ruta}) async {
-  final dir = Directory('/home/$ruta');
+Future<List<String>> listarCarpetas({required String ruta}) async {
+  final dir = Directory(ruta);
+  final carpetas = <String>[];
 
   if (!await dir.exists()) {
     print('La carpeta no existe. $dir');
-    return;
+    return carpetas;
   }
 
-  final carpetas = <String>[];
   final archivos = <String>[];
 
-  await for (final entidad in dir.list(recursive: true, followLinks: false)) {
+  await for (final entidad in dir.list(recursive: false, followLinks: false)) {
+    final nombre = entidad.uri.pathSegments
+        .where((segmento) => segmento.isNotEmpty)
+        .last;
+    final esOculto = nombre.startsWith('.');
     if (entidad is Directory) {
-      carpetas.add(entidad.path);
-    } else if (entidad is File) {
-      archivos.add(entidad.path);
+      if (!esOculto) {
+        carpetas.add(entidad.path);
+      }
+    }
+    // else if (entidad is File) {
+    // archivos.add(entidad.path);
+    // }
+  }
+  print('Carpetas (${carpetas.length}): $carpetas');
+  // print('Archivos (${archivos.length}): $archivos');
+  return carpetas;
+}
+
+Future<List<String>> limpiarResultados({
+  required List<String> listaActual,
+  required List<ListaNegra> listaNegra,
+}) async {
+  final List<String> carpetas = [];
+
+  for (var itemsActual in listaActual) {
+    for (var itemsIgnorar in listaNegra) {
+      if (itemsActual != itemsIgnorar) {
+        carpetas.add(itemsActual);
+        print(itemsActual);
+      }
     }
   }
-
-  print('Carpetas (${carpetas.length}): $carpetas');
-  print('Archivos (${archivos.length}): $archivos');
+  return carpetas;
 }

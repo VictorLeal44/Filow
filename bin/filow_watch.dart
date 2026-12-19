@@ -4,10 +4,11 @@ import 'package:filow_watch/models.dart';
 
 import 'dart:io';
 
-void main(List<String> arguments) {
+void main(arguments) async {
   final currentDir = Directory.current.path;
-  final homeDir = Platform.environment['USER'];
-  final dbfile = File('/home/$homeDir/.share/filow/filow.db');
+  final homeDir = Platform.environment['HOME'];
+  final dbfile = File('$homeDir/.share/filow/filow.db');
+  List<String> CarpetasSeleccionadas = [];
   bool permiso = false;
   print('ubicacion actual: $currentDir');
   print('carpeta hogar: $homeDir');
@@ -28,11 +29,18 @@ void main(List<String> arguments) {
     int colision = myConfiguracion[0].colisiones;
     int procesoActivo = myConfiguracion[0].procesoActivo;
     int antiguedadMinima = myConfiguracion[0].antiguedadMinima;
-
+    // myModel.crearListaNegra(
+    //   ListaNegra(carpeta: '/home/archimago/Navicat Premium 17'),
+    // );
     List<ListaNegra> myListaNegra = myModel.obtenerListaNegra();
     List<Movimientos> myHistorial = myModel.obtenerMovimientos();
-
-    listarTodo(ruta: homeDir.toString());
+    // print(myListaNegra);
+    CarpetasSeleccionadas = await listarCarpetas(ruta: homeDir.toString());
+    CarpetasSeleccionadas = await limpiarResultados(
+      listaActual: CarpetasSeleccionadas,
+      listaNegra: myListaNegra,
+    );
+    print('esta es la carpetas filtradas: $CarpetasSeleccionadas');
   }
   // filow_watch.ensureDbFile('$homeDir');
 }
