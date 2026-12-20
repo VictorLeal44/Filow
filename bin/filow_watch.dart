@@ -9,6 +9,7 @@ void main(arguments) async {
   final homeDir = Platform.environment['HOME'];
   final dbfile = File('$homeDir/.share/filow/filow.db');
   List<String> CarpetasSeleccionadas = [];
+  List<ArchivoInfo> ArchivosSeleccionados = [];
   bool permiso = false;
   print('ubicacion actual: $currentDir');
   print('carpeta hogar: $homeDir');
@@ -34,13 +35,18 @@ void main(arguments) async {
     // );
     List<ListaNegra> myListaNegra = myModel.obtenerListaNegra();
     List<Movimientos> myHistorial = myModel.obtenerMovimientos();
+    List<Extensiones> myExtensiones = myModel.obtenerExtensiones();
     // print(myListaNegra);
     CarpetasSeleccionadas = await listarCarpetas(ruta: homeDir.toString());
     CarpetasSeleccionadas = await limpiarResultados(
       listaActual: CarpetasSeleccionadas,
       listaNegra: myListaNegra,
     );
+    ArchivosSeleccionados = await calcularPeso(ruta: homeDir.toString());
     print('esta es la carpetas filtradas: $CarpetasSeleccionadas');
+    for (var i in ArchivosSeleccionados) {
+      print('archivos y su peso: ${i.archivo}, ${i.sizeBytes.toHumanSize()}');
+    }
   }
   // filow_watch.ensureDbFile('$homeDir');
 }
