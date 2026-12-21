@@ -5,9 +5,42 @@ import 'models.dart';
 class ArchivoInfo {
   final File archivo;
   final int sizeBytes;
+  final String categoria;
+  final String extension;
 
-  ArchivoInfo(this.archivo, this.sizeBytes);
-  // String get formattedSize => sizeBytes.toHumanSize();
+  const ArchivoInfo._({
+    required this.archivo,
+    required this.sizeBytes,
+    required this.categoria,
+    required this.extension,
+  });
+
+  factory ArchivoInfo.desdeStat(File archivo, int sizeBytes) {
+    return ArchivoInfo._(
+      archivo: archivo,
+      sizeBytes: sizeBytes,
+      categoria: _clasificarTexto(sizeBytes),
+      extension: _extraerExtension(archivo.path),
+    );
+  }
+
+  static String _clasificarTexto(int bytes) {
+    if (bytes < 10485760) return 'pequeno';
+    if (bytes <= 104857600) return 'mediano';
+    if (bytes <= 1073741824) return 'grande';
+    return 'gigante';
+  }
+
+  static String _extraerExtension(String path) {
+    final nombre = path.split(Platform.pathSeparator).last;
+    final punto = nombre.lastIndexOf('.');
+    if (punto <= 0 || punto == nombre.length - 1) return '';
+    return nombre.substring(punto + 1).toLowerCase();
+  }
+
+  String readSize() {
+    return sizeBytes.toHumanSize();
+  }
 }
 
 extension FileSizeFormatting on int {
@@ -38,7 +71,7 @@ Future<List<String>> listarCarpetas({required String ruta}) async {
   final carpetas = <String>[];
 
   if (!await dir.exists()) {
-    print('La carpeta no existe. $dir');
+    // print('La carpeta no existe. $dir');
     return carpetas;
   }
 
@@ -58,7 +91,7 @@ Future<List<String>> listarCarpetas({required String ruta}) async {
     // archivos.add(entidad.path);
     // }
   }
-  print('Carpetas (${carpetas.length}): $carpetas');
+  // print('Carpetas (${carpetas.length}): $carpetas');
   // print('Archivos (${archivos.length}): $archivos');
   return carpetas;
 }
@@ -85,28 +118,31 @@ Future<List<String>> limpiarResultados({
   return carpetas;
 }
 
-Future<List<ArchivoInfo>> calcularPeso({
-  // required List<String> listaActual,
+Future<List<ArchivoInfo>> explorarCarpeta({
   required String ruta,
+  bool recursive = false,
+  bool descending = false,
 }) async {
+  final dir = Directory(ruta);
+  if (!await dir.exists()) return [];
+
   final archivos = <ArchivoInfo>[];
 
-  final dir = Directory(ruta);
-  if (!await dir.exists()) {
-    throw FileSystemException('El directorio no existe', ruta);
-  }
-
-  await for (final entity in dir.list(recursive: false, followLinks: false)) {
-    if (entity is File) {
-      try {
-        final stat = await entity.stat();
-        archivos.add(ArchivoInfo(entity, stat.size));
-      } on FileSystemException {}
+  await for (final entity in dir.list(
+    recursive: recursive,
+    followLinks: false,
+  )) {
+    if (entity is! File) continue;
+    try {
+      final stat = await entity.stat();
+      archivos.add(ArchivoInfo.desdeStat(entity, stat.size));
+    } on FileSystemException {
+      // Ignora archivos sin acceso
     }
   }
 
   archivos.sort(
-    (a, b) => false
+    (a, b) => descending
         ? b.sizeBytes.compareTo(a.sizeBytes)
         : a.sizeBytes.compareTo(b.sizeBytes),
   );

@@ -11,9 +11,9 @@ void main(arguments) async {
   List<String> CarpetasSeleccionadas = [];
   List<ArchivoInfo> ArchivosSeleccionados = [];
   bool permiso = false;
-  print('ubicacion actual: $currentDir');
-  print('carpeta hogar: $homeDir');
-  print('ubicacion de la db: $dbfile');
+  // print('ubicacion actual: $currentDir');
+  // print('carpeta hogar: $homeDir');
+  // print('ubicacion de la db: $dbfile');
 
   final myModel = Models(dbPath: dbfile.path);
 
@@ -23,7 +23,7 @@ void main(arguments) async {
   } catch (e) {
     myModel.dispose();
     permiso = false;
-    print('Este es el error $e');
+    // print('Este es el error $e');
   }
   if (permiso == true) {
     List<Configuracion> myConfiguracion = myModel.obtenerConfiguraciones();
@@ -42,11 +42,14 @@ void main(arguments) async {
       listaActual: CarpetasSeleccionadas,
       listaNegra: myListaNegra,
     );
-    ArchivosSeleccionados = await calcularPeso(ruta: homeDir.toString());
-    print('esta es la carpetas filtradas: $CarpetasSeleccionadas');
-    for (var i in ArchivosSeleccionados) {
-      print('archivos y su peso: ${i.archivo}, ${i.sizeBytes.toHumanSize()}');
-    }
+    ArchivosSeleccionados = await explorarCarpeta(ruta: homeDir.toString());
+    // print('esta es la carpetas filtradas: $CarpetasSeleccionadas');
+    // for (var i in ArchivosSeleccionados) {
+    //   print(
+    //     'archivos y su peso: ${i.archivo}, ${i.readSize()} ${i.categoria} ${i.extension}',
+    //   );
+    // }
+    // for (var i in ArchivosSeleccionados)
   }
   // filow_watch.ensureDbFile('$homeDir');
 }
