@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
+
 import 'models.dart';
 
 class ArchivoInfo {
@@ -7,6 +9,8 @@ class ArchivoInfo {
   final int sizeBytes;
   final String categoria;
   final String extension;
+
+  static const int _mb = 1024 * 1024;
 
   const ArchivoInfo._({
     required this.archivo,
@@ -25,17 +29,15 @@ class ArchivoInfo {
   }
 
   static String _clasificarTexto(int bytes) {
-    if (bytes < 10485760) return 'pequeno';
-    if (bytes <= 104857600) return 'mediano';
-    if (bytes <= 1073741824) return 'grande';
+    if (bytes < 10 * _mb) return 'pequeno';
+    if (bytes <= 100 * _mb) return 'mediano';
+    if (bytes <= 1024 * _mb) return 'grande';
     return 'gigante';
   }
 
   static String _extraerExtension(String path) {
-    final nombre = path.split(Platform.pathSeparator).last;
-    final punto = nombre.lastIndexOf('.');
-    if (punto <= 0 || punto == nombre.length - 1) return '';
-    return nombre.substring(punto + 1).toLowerCase();
+    final ext = p.extension(path);
+    return ext.length > 1 ? ext.substring(1).toLowerCase() : '';
   }
 
   String readSize() {
@@ -68,31 +70,14 @@ extension FileSizeFormatting on int {
 
 Future<List<String>> listarCarpetas({required String ruta}) async {
   final dir = Directory(ruta);
+  if (!await dir.exists()) return [];
+
   final carpetas = <String>[];
-
-  if (!await dir.exists()) {
-    // print('La carpeta no existe. $dir');
-    return carpetas;
-  }
-
-  final archivos = <String>[];
-
   await for (final entidad in dir.list(recursive: false, followLinks: false)) {
-    final nombre = entidad.uri.pathSegments
-        .where((segmento) => segmento.isNotEmpty)
-        .last;
-    final esOculto = nombre.startsWith('.');
-    if (entidad is Directory) {
-      if (!esOculto) {
-        carpetas.add(entidad.path);
-      }
+    if (entidad is Directory && !p.basename(entidad.path).startsWith('.')) {
+      carpetas.add(entidad.path);
     }
-    // else if (entidad is File) {
-    // archivos.add(entidad.path);
-    // }
   }
-  // print('Carpetas (${carpetas.length}): $carpetas');
-  // print('Archivos (${archivos.length}): $archivos');
   return carpetas;
 }
 
@@ -100,22 +85,8 @@ Future<List<String>> limpiarResultados({
   required List<String> listaActual,
   required List<ListaNegra> listaNegra,
 }) async {
-  final List<String> carpetas = [];
-
-  for (var itemsActual in listaActual) {
-    for (var itemsIgnorar in listaNegra) {
-      // print('=====================');
-      // print(
-      //   'itemsIgnorar : $itemsActual; listaNegra : ${itemsIgnorar.carpeta}',
-      // );
-      // print('=====================');
-      if (itemsActual != itemsIgnorar.carpeta) {
-        carpetas.add(itemsActual);
-        // print(itemsActual);
-      }
-    }
-  }
-  return carpetas;
+  final ignoradas = {for (final item in listaNegra) item.carpeta};
+  return listaActual.where((carpeta) => !ignoradas.contains(carpeta)).toList();
 }
 
 Future<List<ArchivoInfo>> explorarCarpeta({
@@ -134,8 +105,7 @@ Future<List<ArchivoInfo>> explorarCarpeta({
   )) {
     if (entity is! File) continue;
     try {
-      final stat = await entity.stat();
-      archivos.add(ArchivoInfo.desdeStat(entity, stat.size));
+      archivos.add(ArchivoInfo.desdeStat(entity, await entity.length()));
     } on FileSystemException {
       // Ignora archivos sin acceso
     }
@@ -148,4 +118,10 @@ Future<List<ArchivoInfo>> explorarCarpeta({
   );
 
   return archivos;
+}
+
+Future<List<Movimientos>> MoverArchivos({required String ruta}) async {
+  final List<Movimientos> MovimientosRealizados = [];
+
+  return MovimientosRealizados;
 }

@@ -231,30 +231,27 @@ class Models {
   }
 
   void initSchema() {
-    _ensureParentDirectory();
     db.execute(codigoDb);
   }
 
   void dispose() {
-    db.dispose();
+    db.close();
   }
 
   void actualizarConfiguracion(Configuracion config) {
-    final stmt = db.prepare('''
+    db.execute(
+      '''
       UPDATE configuraciones
       SET colisiones = ?, procesoActivo = ?, antiguedadMinima = ?
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([
+    ''',
+      [
         config.colisiones,
         config.procesoActivo,
         config.antiguedadMinima,
         config.id ?? 1,
-      ]);
-    } finally {
-      stmt.dispose();
-    }
+      ],
+    );
   }
 
   List<Configuracion> obtenerConfiguraciones() {
@@ -267,38 +264,28 @@ class Models {
         .map(
           (row) => Configuracion(
             id: row['id'] as int,
-            colisiones: (row['colisiones'] as int?) ?? 0,
-            procesoActivo: (row['procesoActivo'] as int?) ?? 0,
-            antiguedadMinima: (row['antiguedadMinima'] as int?) ?? 0,
+            colisiones: row['colisiones'] as int,
+            procesoActivo: row['procesoActivo'] as int,
+            antiguedadMinima: row['antiguedadMinima'] as int,
           ),
         )
         .toList();
   }
 
   int crearExtensiones(Extensiones ext) {
-    final stmt = db.prepare('''
+    db.execute('''
       INSERT INTO extensiones (nombre, tipo)
       VALUES (?, ?)
-    ''');
-    try {
-      stmt.execute([ext.nombre, ext.categoriaId]);
-      return db.lastInsertRowId;
-    } finally {
-      stmt.dispose();
-    }
+    ''', [ext.nombre, ext.categoriaId]);
+    return db.lastInsertRowId;
   }
 
   void actualizarExtensiones(Extensiones ext) {
-    final stmt = db.prepare('''
+    db.execute('''
       UPDATE extensiones
       SET nombre = ?, tipo = ?
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([ext.nombre, ext.categoriaId, ext.id]);
-    } finally {
-      stmt.dispose();
-    }
+    ''', [ext.nombre, ext.categoriaId, ext.id]);
   }
 
   List<Extensiones> obtenerExtensiones() {
@@ -328,19 +315,15 @@ class Models {
   }
 
   void eliminarExtensiones(int id) {
-    final stmt = db.prepare('''
+    db.execute('''
       DELETE FROM extensiones
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([id]);
-    } finally {
-      stmt.dispose();
-    }
+    ''', [id]);
   }
 
   int crearMovimientos(Movimientos item) {
-    final stmt = db.prepare('''
+    db.execute(
+      '''
       INSERT INTO movimientos (
         nombre,
         ubicacionAnterior,
@@ -351,9 +334,8 @@ class Models {
         estadoId
       )
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    ''');
-    try {
-      stmt.execute([
+    ''',
+      [
         item.nombre,
         item.ubicacionAnterior,
         item.ubicacionNueva,
@@ -361,18 +343,17 @@ class Models {
         item.extension,
         item.fechaMovimiento,
         item.estadoId,
-      ]);
-      return db.lastInsertRowId;
-    } finally {
-      stmt.dispose();
-    }
+      ],
+    );
+    return db.lastInsertRowId;
   }
 
   List<Movimientos> obtenerMovimientos() {
     final limitId = lotes['Movimientos'] ?? 0;
     final rows = db.select(
       '''
-      SELECT *
+      SELECT id, nombre, ubicacionAnterior, ubicacionNueva, peso,
+             extension, fechaMovimiento, estadoId
       FROM movimientos
       WHERE id > ?
       ORDER BY id ASC
@@ -400,14 +381,14 @@ class Models {
   }
 
   void actualizarMovimientos(Movimientos item) {
-    final stmt = db.prepare('''
+    db.execute(
+      '''
       UPDATE movimientos
       SET nombre = ?, ubicacionAnterior = ?, ubicacionNueva = ?, peso = ?,
           extension = ?, fechaMovimiento = ?, estadoId = ?
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([
+    ''',
+      [
         item.nombre,
         item.ubicacionAnterior,
         item.ubicacionNueva,
@@ -416,35 +397,23 @@ class Models {
         item.fechaMovimiento,
         item.estadoId,
         item.id,
-      ]);
-    } finally {
-      stmt.dispose();
-    }
+      ],
+    );
   }
 
   void eliminarMovimientos(int id) {
-    final stmt = db.prepare('''
+    db.execute('''
       DELETE FROM movimientos
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([id]);
-    } finally {
-      stmt.dispose();
-    }
+    ''', [id]);
   }
 
   int crearListaNegra(ListaNegra item) {
-    final stmt = db.prepare('''
+    db.execute('''
       INSERT INTO listaNegra (carpeta)
       VALUES (?)
-    ''');
-    try {
-      stmt.execute([item.carpeta]);
-      return db.lastInsertRowId;
-    } finally {
-      stmt.dispose();
-    }
+    ''', [item.carpeta]);
+    return db.lastInsertRowId;
   }
 
   List<ListaNegra> obtenerListaNegra() {
@@ -473,27 +442,17 @@ class Models {
   }
 
   void actualizarListaNegra(ListaNegra item) {
-    final stmt = db.prepare('''
+    db.execute('''
       UPDATE listaNegra
       SET carpeta = ?
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([item.carpeta, item.id]);
-    } finally {
-      stmt.dispose();
-    }
+    ''', [item.carpeta, item.id]);
   }
 
   void eliminarListaNegra(int id) {
-    final stmt = db.prepare('''
+    db.execute('''
       DELETE FROM listaNegra
       WHERE id = ?
-    ''');
-    try {
-      stmt.execute([id]);
-    } finally {
-      stmt.dispose();
-    }
+    ''', [id]);
   }
 }

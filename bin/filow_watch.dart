@@ -1,55 +1,58 @@
 // import 'package:filow_watch/filow_watch.dart' as filow_watch;
+import 'dart:io';
+
 import 'package:filow_watch/filow_watch.dart';
 import 'package:filow_watch/models.dart';
 
-import 'dart:io';
-
-void main(arguments) async {
-  final currentDir = Directory.current.path;
+void main(List<String> arguments) async {
   final homeDir = Platform.environment['HOME'];
-  final dbfile = File('$homeDir/.share/filow/filow.db');
-  List<String> CarpetasSeleccionadas = [];
-  List<ArchivoInfo> ArchivosSeleccionados = [];
-  bool permiso = false;
-  // print('ubicacion actual: $currentDir');
-  // print('carpeta hogar: $homeDir');
-  // print('ubicacion de la db: $dbfile');
+  if (homeDir == null) return;
 
-  final myModel = Models(dbPath: dbfile.path);
+  final dbFile = File('$homeDir/.share/filow/filow.db');
+  List<String> carpetasSeleccionadas = [];
+  List<ArchivoInfo> archivosSeleccionados = [];
+  var permiso = false;
+  // print('carpeta hogar: $homeDir');
+  // print('ubicacion de la db: $dbFile');
+
+  final myModel = Models(dbPath: dbFile.path);
 
   try {
-    myModel.initSchema();
-    permiso = true; // necesito confirmar que la db se genero correctamente
-  } catch (e) {
+    try {
+      myModel.initSchema();
+      permiso = true; // necesito confirmar que la db se genero correctamente
+    } catch (e) {
+      permiso = false;
+      // print('Este es el error $e');
+    }
+    if (permiso) {
+      final myConfiguracion = myModel.obtenerConfiguraciones();
+      final config = myConfiguracion.first;
+      final colision = config.colisiones;
+      final procesoActivo = config.procesoActivo;
+      final antiguedadMinima = config.antiguedadMinima;
+      // myModel.crearListaNegra(
+      //   ListaNegra(carpeta: '/home/archimago/Navicat Premium 17'),
+      // );
+      final myListaNegra = myModel.obtenerListaNegra();
+      final myHistorial = myModel.obtenerMovimientos();
+      final myExtensiones = myModel.obtenerExtensiones();
+      // print(myListaNegra);
+      carpetasSeleccionadas = await listarCarpetas(ruta: homeDir);
+      carpetasSeleccionadas = await limpiarResultados(
+        listaActual: carpetasSeleccionadas,
+        listaNegra: myListaNegra,
+      );
+      archivosSeleccionados = await explorarCarpeta(ruta: homeDir);
+      // print('esta es la carpetas filtradas: $carpetasSeleccionadas');
+      // for (var i in archivosSeleccionados) {
+      //   print(
+      //     'archivos y su peso: ${i.archivo}, ${i.readSize()} ${i.categoria} ${i.extension}',
+      //   );
+      // }
+    }
+  } finally {
     myModel.dispose();
-    permiso = false;
-    // print('Este es el error $e');
-  }
-  if (permiso == true) {
-    List<Configuracion> myConfiguracion = myModel.obtenerConfiguraciones();
-    int colision = myConfiguracion[0].colisiones;
-    int procesoActivo = myConfiguracion[0].procesoActivo;
-    int antiguedadMinima = myConfiguracion[0].antiguedadMinima;
-    // myModel.crearListaNegra(
-    //   ListaNegra(carpeta: '/home/archimago/Navicat Premium 17'),
-    // );
-    List<ListaNegra> myListaNegra = myModel.obtenerListaNegra();
-    List<Movimientos> myHistorial = myModel.obtenerMovimientos();
-    List<Extensiones> myExtensiones = myModel.obtenerExtensiones();
-    // print(myListaNegra);
-    CarpetasSeleccionadas = await listarCarpetas(ruta: homeDir.toString());
-    CarpetasSeleccionadas = await limpiarResultados(
-      listaActual: CarpetasSeleccionadas,
-      listaNegra: myListaNegra,
-    );
-    ArchivosSeleccionados = await explorarCarpeta(ruta: homeDir.toString());
-    // print('esta es la carpetas filtradas: $CarpetasSeleccionadas');
-    // for (var i in ArchivosSeleccionados) {
-    //   print(
-    //     'archivos y su peso: ${i.archivo}, ${i.readSize()} ${i.categoria} ${i.extension}',
-    //   );
-    // }
-    // for (var i in ArchivosSeleccionados)
   }
   // filow_watch.ensureDbFile('$homeDir');
 }
